@@ -1,5 +1,5 @@
 {
-  "name": "gleb-portfolio",
+  "name": "closed",
   "private": true,
   "version": "0.1.0",
   "type": "module",
@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "tsc --noEmit && tsc --noEmit -p tsconfig.node.json && vite build",
     "preview": "vite preview",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "seal": "node scripts/vault.mjs seal",
+    "unseal": "node scripts/vault.mjs unseal"
   },
   "dependencies": {
     "react": "^18.3.1",

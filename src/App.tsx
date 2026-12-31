@@ -1,80 +1,52 @@
-import { useEffect, useRef } from 'react'
-import { useI18n } from './i18n'
-import { useRoute } from './hooks/useRoute'
-import Header from './components/Header'
-import Sidebar from './components/Sidebar'
-import Footer from './components/Footer'
-import Sparkles from './components/Sparkles'
-import Box from './components/Box'
-import HomePage from './pages/HomePage'
-import ProjectsPage from './pages/ProjectsPage'
-import AboutPage from './pages/AboutPage'
-import GuestbookPage from './pages/GuestbookPage'
-
-const titles: Record<string, string> = {
-  '/': 'Home',
-  '/projects': 'Projects',
-  '/about': 'About me',
-  '/guestbook': 'Guestbook',
-}
+import { useCallback, useEffect, useState } from 'react'
+import { forget, idleLimit, resume, touchSession, type Content } from './vault'
+import Gate from './components/Gate'
+import Inside from './components/Inside'
 
 export default function App() {
-  const { t } = useI18n()
-  const route = useRoute()
-  const mainRef = useRef<HTMLElement>(null)
-  const previousRoute = useRef(route)
+  const [content, setContent] = useState<Content | null>(null)
+  const [checking, setChecking] = useState(true)
 
   useEffect(() => {
-    if (previousRoute.current !== route) {
-      window.scrollTo({ top: 0, behavior: 'instant' })
-      mainRef.current?.focus({ preventScroll: true })
-      previousRoute.current = route
+    resume().then((restored) => {
+      if (restored) setContent(restored)
+      setChecking(false)
+    })
+  }, [])
+
+  const lock = useCallback(() => {
+    forget()
+    setContent(null)
+  }, [])
+
+  useEffect(() => {
+    if (!content) return
+    let seen = Date.now()
+    let saved = seen
+    const check = () => {
+      if (Date.now() - seen >= idleLimit) lock()
     }
-    const title = titles[route] ? t(titles[route]) : t('Page not found')
-    document.title = `~*~ ${title} ~*~ fellfromheaven`
-  }, [route, t])
-
-  let page
-  if (route === '/') page = <HomePage />
-  else if (route === '/projects') page = <ProjectsPage />
-  else if (route === '/about') page = <AboutPage />
-  else if (route === '/guestbook') page = <GuestbookPage />
-  else
-    page = (
-      <Box title={t('Error 404')} tone="red">
-        <p className="big-404">404</p>
-        <p className="center">
-          {t('This page fell from heaven and never landed.')}
-        </p>
-        <p className="center">
-          <a href="#/">&lt;&lt; {t('Back to home')}</a>
-        </p>
-      </Box>
+    const onActivity = () => {
+      check()
+      seen = Date.now()
+      if (seen - saved > 5000) {
+        saved = seen
+        touchSession()
+      }
+    }
+    const events = ['pointermove', 'pointerdown', 'keydown', 'scroll'] as const
+    events.forEach((name) =>
+      window.addEventListener(name, onActivity, { passive: true }),
     )
+    document.addEventListener('visibilitychange', check)
+    const timer = window.setInterval(check, 5000)
+    return () => {
+      events.forEach((name) => window.removeEventListener(name, onActivity))
+      document.removeEventListener('visibilitychange', check)
+      window.clearInterval(timer)
+    }
+  }, [content, lock])
 
-  return (
-    <>
-      <a
-        className="skip-link"
-        href="#main"
-        onClick={(event) => {
-          event.preventDefault()
-          mainRef.current?.focus()
-        }}
-      >
-        {t('Skip to content')}
-      </a>
-      <div className="page">
-        <Header />
-        <div className="layout">
-          <Sidebar route={route} />
-          <main ref={mainRef} id="main" tabIndex={-1}>
-            {page}
-          </main>
-        </div>
-        <Footer />
-      </div>
-      <Sparkles />
-    </>
-  )
+  if (checking) return null
+  return content ? <Inside content={content} /> : <Gate onOpen={setContent} />
 }
