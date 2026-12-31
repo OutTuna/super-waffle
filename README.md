@@ -35,6 +35,28 @@ Text written directly in `src/` is public. Discord has no link for a username,
 so `"copy": true` copies the handle and opens Discord. With a numeric user ID,
 use `https://discord.com/users/<id>` as `href` and drop `copy`.
 
+## The pictures
+
+The asylum and the corridor are original scenes, path traced in Blender: roofs
+laid slate by slate, ivy and trees grown by code, scanned physically based
+materials. Each scene is stored in `src/film/layers/` as separate layers of
+light: moon, lamps, car, lightning, night vision, and the light hanging in the
+mist. `src/film/` brings them to life with WebGL 2:
+
+- `shader.ts` adds the layers together in half-float HDR, then develops the
+  picture: film curve, colour grading, night vision, grain
+- `particles.ts` rain, exhaust and dust, moved by the graphics card in the
+  scene's own space
+- `bloom.ts` the glow around the lamps
+
+`src/assets/` has still versions for devices that cannot run it or ask for less
+motion.
+
+Night vision follows the cursor. Inside, the camera's battery shows how much of
+the ten idle minutes is left.
+
+Surfaces and plants are from [Poly Haven](https://polyhaven.com) (CC0).
+
 ## Run it
 
 ```powershell

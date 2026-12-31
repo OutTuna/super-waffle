@@ -1,5 +1,7 @@
+/* Found footage: a building at dusk, a camera with night vision. */
 :root {
   color-scheme: dark;
+  --lamp: #d5f2da;
 }
 * {
   box-sizing: border-box;
@@ -11,18 +13,177 @@ body {
   font: 17px/1.4 'Helvetica Neue', Helvetica, Arial, sans-serif;
 }
 main {
+  position: relative;
   display: grid;
   place-content: center;
   justify-items: center;
   min-height: 100vh;
   min-height: 100svh;
-  padding: 24px;
+  padding: 76px 24px;
+  overflow: hidden;
 }
 
-.gate {
-  position: relative;
+/* ---------- picture ---------- */
+.scene,
+.noise {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background: center / cover no-repeat;
+  pointer-events: none;
 }
+.noise {
+  opacity: 0.07;
+}
+.noise.burst {
+  opacity: 0.62;
+  image-rendering: pixelated;
+}
+.day {
+  opacity: 0.42;
+  animation: storm 17s linear infinite;
+}
+@keyframes storm {
+  0%,
+  61%,
+  62.6%,
+  65%,
+  100% {
+    opacity: 0.42;
+  }
+  61.4% {
+    opacity: 1;
+  }
+  63.2% {
+    opacity: 0.8;
+  }
+}
+.night {
+  --reach: clamp(150px, 21vmax, 300px);
+  -webkit-mask-image: radial-gradient(
+    circle var(--reach) at var(--x, 50%) var(--y, 30%),
+    #000 25%,
+    transparent
+  );
+  mask-image: radial-gradient(
+    circle var(--reach) at var(--x, 50%) var(--y, 30%),
+    #000 25%,
+    transparent
+  );
+}
+.seen .night {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+.stage {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 1.4s;
+  pointer-events: none;
+}
+.stage.live {
+  opacity: 1;
+}
+/* The 3D picture brings its own grain. */
+.stage.live ~ .noise:not(.burst) {
+  opacity: 0;
+}
+
+/* ---------- camcorder display ---------- */
+.finder {
+  position: absolute;
+  inset: 18px;
+  pointer-events: none;
+  color: #fff;
+  font: 14px/20px Consolas, Menlo, monospace;
+}
+.finder i {
+  position: absolute;
+  width: 26px;
+  height: 26px;
+  border: solid rgb(255 255 255 / 0.75);
+  border-width: 1px 0 0 1px;
+}
+.finder i:nth-child(2) {
+  right: 0;
+  border-width: 1px 1px 0 0;
+}
+.finder i:nth-child(3) {
+  bottom: 0;
+  border-width: 0 0 1px 1px;
+}
+.finder i:nth-child(4) {
+  right: 0;
+  bottom: 0;
+  border-width: 0 1px 1px 0;
+}
+.rec,
+.power {
+  position: absolute;
+  top: 14px;
+}
+.rec {
+  left: 16px;
+}
+.rec::before {
+  content: '';
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: #e01f1f;
+  animation: blink 2s steps(1) infinite;
+}
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+.power {
+  right: 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.power b {
+  position: relative;
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid #fff;
+}
+.power b::after {
+  content: '';
+  position: absolute;
+  right: -4px;
+  top: 4px;
+  bottom: 4px;
+  width: 3px;
+  background: #fff;
+}
+.power s {
+  width: 4px;
+  height: 10px;
+}
+.power .on {
+  background: #fff;
+}
+.power .low {
+  border-color: #ff5648;
+}
+.power .low .on {
+  background: #ff5648;
+}
+
+/* ---------- gate ---------- */
 .gate form {
+  position: relative;
   display: grid;
   grid-template-rows: 48px 48px;
   gap: 14px;
@@ -42,6 +203,10 @@ main {
   font: inherit;
   font-size: 16px;
   text-align: center;
+}
+.gate input:-webkit-autofill {
+  -webkit-text-fill-color: #fff;
+  box-shadow: inset 0 0 0 99px #000;
 }
 .gate input::placeholder {
   color: #fff;
@@ -65,16 +230,11 @@ main {
 .gate .busy {
   opacity: 0.6;
 }
+.gate .open {
+  opacity: 0;
+}
 .gate .wrong {
   animation: shake 0.35s;
-}
-.mark {
-  position: absolute;
-  left: 20px;
-  bottom: 18px;
-  margin: 0;
-  color: #8c8c8c;
-  font: 13px/1.4 Consolas, Menlo, monospace;
 }
 @keyframes shake {
   20%,
@@ -86,6 +246,14 @@ main {
     transform: translateX(8px);
   }
 }
+.mark {
+  position: absolute;
+  left: 34px;
+  bottom: 32px;
+  margin: 0;
+  color: #b9b9b9;
+  font: 13px/1.4 Consolas, Menlo, monospace;
+}
 .sr {
   position: absolute;
   width: 1px;
@@ -94,51 +262,78 @@ main {
   clip-path: inset(50%);
 }
 
+/* ---------- inside ---------- */
 .inside {
-  animation: appear 0.8s;
+  color: var(--lamp);
 }
-@keyframes appear {
-  from {
-    opacity: 0;
-  }
+.inside .scene {
+  opacity: 0.6;
 }
-.inside img {
+.inside .someone {
+  visibility: hidden;
+  opacity: 0.85;
+}
+.inside .there {
+  visibility: visible;
+}
+.card {
+  position: relative;
+  display: grid;
+  justify-items: center;
+}
+.card::before {
+  content: '';
+  position: absolute;
+  inset: -120px -110px;
+  background: radial-gradient(
+    closest-side,
+    rgb(0 5 2 / 0.78),
+    rgb(0 5 2 / 0.66) 50%,
+    rgb(0 5 2 / 0.3) 76%,
+    transparent
+  );
+}
+.card > * {
+  position: relative;
+}
+.card img {
   display: block;
   border-radius: 50%;
   object-fit: cover;
+  filter: sepia(1) hue-rotate(75deg) saturate(0.75) brightness(1.1);
 }
-.inside h1 {
-  margin: 22px 0 40px;
+.card h1 {
+  margin: 22px 0 32px;
   font-size: 20px;
   font-weight: 400;
   text-align: center;
 }
-.inside ul {
-  width: min(360px, calc(100vw - 48px));
+.card ul {
+  width: min(340px, calc(100vw - 48px));
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.inside a {
+.card a {
   display: flex;
   justify-content: space-between;
   gap: 16px;
-  padding: 15px 14px;
-  color: #fff;
+  padding: 14px 12px;
+  color: inherit;
   text-decoration: none;
 }
-.inside a span:first-child {
-  color: #9a9a9a;
+.card a span:first-child {
+  color: #96b89d;
 }
-.inside a:hover,
-.inside a:focus-visible {
+.card a:hover,
+.card a:focus-visible {
   outline: 0;
-  background: #fff;
+  background: var(--lamp);
   color: #000;
 }
-.inside a:hover span:first-child,
-.inside a:focus-visible span:first-child {
-  color: #555;
+.card a:hover span:first-child,
+.card a:focus-visible span:first-child {
+  color: #27412c;
 }
 
 @media (prefers-reduced-motion: reduce) {
